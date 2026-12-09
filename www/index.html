@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <title>Caldron AI</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Caldron AI">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top"><h1 id="title">Caldron AI</h1><span class="beta">Beta</span></header>
+
+  <div id="install" class="install" hidden>
+    <img src="icons/icon-180.png" alt="">
+    <div><b>홈 화면에 추가하면 앱처럼 써요</b>
+      <span id="install-how">Safari 아래쪽 <svg viewBox="0 0 24 24" aria-label="공유"><path d="M12 3v12M8 7l4-4 4 4M5 11v9h14v-9"/></svg> 공유 → <b>홈 화면에 추가</b></span></div>
+    <button class="x" id="install-x" aria-label="닫기">✕</button>
+  </div>
+
+  <main>
+    <section id="view-chat" class="view">
+      <div id="messages"></div>
+      <div class="hints">
+        <button class="hint photo-hint" type="button">러닝앱·클라이밍 기록 사진 올리기</button>
+        <button class="hint" type="button">오늘 5km 34분 뛰었어. 페이스 6분48초, 심박 평균 168</button>
+        <button class="hint" type="button">스쿼트 20kg으로 6,5,4개 했어</button>
+        <button class="hint" type="button">어제 더클라이밍 성수에서 2시간, 파랑 4개 빨강 2개</button>
+      </div>
+      <p id="quota" class="quota muted small" hidden></p>
+      <div id="attach" class="attach" hidden></div>
+      <form id="composer" autocomplete="off">
+        <label id="photo-btn" class="btn icon" for="photo" title="기록 사진 올리기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          <span class="sr">기록 사진 올리기</span></label>
+        <input id="photo" class="sr" type="file" accept="image/*" multiple tabindex="-1">
+        <input id="input" placeholder="오늘 무슨 운동 했어요? 기록 사진도 돼요" enterkeyhint="send">
+        <button id="send" class="btn primary" type="submit">보내기</button>
+      </form>
+    </section>
+    <section id="view-dash" class="view scroll" hidden></section>
+    <section id="view-mission" class="view scroll" hidden></section>
+    <section id="view-settings" class="view scroll" hidden></section>
+  </main>
+
+  <nav class="tabs">
+    <button class="tab on" data-view="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>채팅</button>
+    <button class="tab" data-view="dash"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>대시보드</button>
+    <button class="tab" data-view="mission"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>미션</button>
+    <button class="tab" data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>설정</button>
+  </nav>
+
+  <div id="setup" class="setup" hidden>
+    <div class="setup-box">
+      <h2>내 API 키 사용</h2>
+      <p>내 키를 넣으면 하루 횟수 제한 없이 쓸 수 있어요. 요금은 내 계정에서 나가요.</p>
+      <div class="chips wrap" id="prov">
+        <button class="chip on" type="button" data-prov="openai">OpenAI (ChatGPT)</button>
+        <button class="chip" type="button" data-prov="openrouter">OpenRouter</button>
+      </div>
+      <ol class="muted small" id="key-steps"></ol>
+      <input id="key" type="password" placeholder="sk-..." autocomplete="off">
+      <p id="setup-err" class="err" hidden></p>
+      <button id="save-key" class="btn primary block">저장</button>
+      <button id="setup-cancel" class="btn ghost block" hidden>취소</button>
+      <p class="muted small">키는 이 폰 안에만 저장되고, 고른 AI 서비스 외에는 어디에도 보내지 않아요.</p>
+    </div>
+  </div>
+
+  <div id="modal" class="modal"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
