@@ -1,0 +1,15 @@
+{
+  "appId": "com.hyeon.workoutlog",
+  "appName": "Caldron AI",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    },
+    "CapacitorSQLite": {
+      "iosDatabaseLocation": "Library/CapacitorDatabase",
+      "iosIsEncryption": false,
+      "androidIsEncryption": false
+    }
+  }
+}

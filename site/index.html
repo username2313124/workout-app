@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caldron AI: 운동 기록 — 다운로드 (Beta)</title>
+<meta name="description" content="말하거나 기록 사진을 올리면 운동이 정리되고, 대시보드가 자동으로 만들어지는 안드로이드 앱">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* 레이아웃: 한 화면 안에 이름·다운로드 버튼, 아래로 화면 미리보기 3장과 설치 순서 */
+:root {
+  --bg: #f3f6f5; --surface: #ffffff; --ink: #11201e; --muted: #5b6b68; --line: #dbe4e2;
+  --brand: #0f766e; --brand-ink: #ffffff; --spark: #fde047; --spark-ink: #3b3200;
+  --sans: "IBM Plex Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d1413; --surface: #15201e; --ink: #e6efed; --muted: #94a6a2; --line: #26332f;
+    --brand: #2dd4bf; --brand-ink: #04201d; --spark: #fde047; --spark-ink: #3b3200; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); }
+.wrap { max-width: 980px; margin: 0 auto; padding-inline: 20px; }
+a { color: var(--brand); }
+
+header.hero { padding-block: 56px 40px; display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; }
+.app-id { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
+.app-id img { width: 64px; height: 64px; border-radius: 16px; }
+.app-id .ver { font: 500 13px var(--mono); color: var(--muted); }
+h1 { margin: 0; font-size: clamp(30px, 6vw, 46px); line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
+.lead { margin: 14px 0 26px; color: var(--muted); font-size: 18px; max-width: 34em; }
+.dl { display: inline-flex; align-items: center; gap: 10px; background: var(--brand); color: var(--brand-ink); text-decoration: none;
+  font-weight: 700; font-size: 18px; padding: 15px 26px; border-radius: 14px; }
+.dl svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.dl:focus-visible, a:focus-visible { outline: 3px solid var(--spark); outline-offset: 3px; }
+.meta { margin-top: 12px; font-size: 14px; color: var(--muted); }
+.notice { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; max-width: 34em; }
+.notice[hidden] { display: none; }
+.notice ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.notice .small { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.notice .small[hidden] { display: none; }
+svg.share { width: 17px; height: 17px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.weblink { margin: 12px 0 0; font-size: 15px; }
+.dl.alt { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); }
+.dl.alt svg { stroke-width: 1.8; }
+.qr { background: #fff; padding: 14px; border-radius: 16px; border: 1px solid var(--line); text-align: center; }
+.qr p { margin: 8px 0 0; font-size: 13px; color: #5b6b68; }
+.qr[hidden] { display: none; }
+
+section { padding-block: 28px; }
+h2 { font-size: 22px; margin: 0 0 16px; }
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.shot { margin: 0; }
+.shot img { width: 100%; height: auto; display: block; border-radius: 22px; border: 6px solid var(--ink); background: var(--surface); }
+.shot figcaption { margin-top: 10px; font-size: 15px; }
+.shot figcaption b { display: block; }
+.shot figcaption span { color: var(--muted); font-size: 14px; }
+
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; display: grid; gap: 12px; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+ol.steps li::before { content: counter(s); font: 500 15px var(--mono); width: 30px; height: 30px; border-radius: 50%;
+  background: var(--spark); color: var(--spark-ink); display: grid; place-items: center; }
+ol.steps b { display: block; }
+ol.steps span { color: var(--muted); font-size: 15px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+dl.faq { margin: 0; display: grid; gap: 14px; }
+dl.faq dt { font-weight: 600; }
+dl.faq dd { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+footer { padding-block: 32px 48px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); margin-top: 24px; }
+
+@media (max-width: 720px) {
+  header.hero { grid-template-columns: 1fr; padding-block: 36px 24px; }
+  .shots { grid-template-columns: repeat(3, 70%); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .shot { scroll-snap-align: start; }
+  .cols { grid-template-columns: 1fr; }
+  .dl { width: 100%; justify-content: center; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="app-id"><img src="img/icon.png" alt=""><div><b>Caldron AI</b> <span style="font-size:12px;color:#0f766e;background:#ccfbf1;border-radius:999px;padding:2px 8px">Beta</span><div style="font-size:14px;color:var(--muted)">말하거나 사진 올리면 운동 기록 끝</div><div class="ver" id="ver">Android · iPhone · Windows · 무료</div></div></div>
+      <h1>말하거나 사진만 올리면,<br>운동이 기록돼요</h1>
+      <p class="lead">"오늘 5km 34분 뛰었어"라고 말하거나 러닝앱·클라이밍 기록 사진을 올리면 AI가 정리해서 폰에 저장하고, 종목별 대시보드를 자동으로 만들어 줘요.</p>
+      <div class="btns">
+        <a class="dl" id="dl" href="#">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          <span>안드로이드 APK 다운로드</span>
+        </a>
+        <a class="dl alt" id="ms-dl" href="https://apps.microsoft.com/detail/9P68C75Z2QTP" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          <span>Windows (Microsoft Store)</span>
+        </a>
+        <a class="dl alt" id="ios-dl" href="app/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+          <span>아이폰에 설치</span>
+        </a>
+      </div>
+      <p class="weblink"><a href="app/">설치 없이 브라우저에서 바로 써 보기 →</a></p>
+      <div class="meta" id="meta">안드로이드 8.0 이상 · 아이폰 iOS 16.4 이상 (Safari) · Windows 10/11</div>
+      <div class="notice" id="ios-note" hidden>
+        <b>아이폰 설치 방법</b>
+        <ol>
+          <li>위 <b>아이폰에 설치</b>를 눌러 앱 화면을 엽니다. (꼭 <b>Safari</b>에서)</li>
+          <li>아래쪽 <b>공유</b> 버튼 <svg class="share" viewBox="0 0 24 24" aria-label="공유"><path d="M12 3v12M8 7l4-4 4 4M5 11v9h14v-9"/></svg> 을 누릅니다. 안 보이면 주소창 옆 <b>···</b> → 공유.</li>
+          <li><b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b>. 목록에 없으면 아래로 내려 <b>더 보기</b>나 <b>동작 편집</b>에서 찾을 수 있어요.</li>
+          <li>홈 화면의 <b>Caldron</b> 아이콘으로 열면 앱처럼 전체 화면으로 열려요.</li>
+        </ol>
+        <p class="small" id="ios-inapp" hidden>지금은 카카오톡 같은 앱 안의 브라우저로 열려 있어요. 오른쪽 아래(또는 위) 메뉴에서 <b>Safari로 열기</b>를 먼저 눌러 주세요.</p>
+      </div>
+    </div>
+    <div class="qr" id="qr-box" hidden>
+      <div id="qr"></div>
+      <p>폰 카메라로 찍으면<br>이 페이지가 열려요</p>
+    </div>
+  </header>
+
+  <section>
+    <h2>이런 앱이에요</h2>
+    <div class="shots">
+      <figure class="shot"><img src="img/photo.jpg" alt="채팅 화면에 기록 사진을 첨부한 모습" loading="lazy">
+        <figcaption><b>기록 사진 그대로 올리기</b><span>나이키런·스트라바·가민·클라이밍 앱 캡처를 읽어요</span></figcaption></figure>
+      <figure class="shot"><img src="img/confirm.jpg" alt="오늘 운동은 다음과 같이 기록할까요? 확인 창" loading="lazy">
+        <figcaption><b>확인하고 저장</b><span>"오늘 운동은 다음과 같이 기록할까요?" 확인을 눌러야 저장돼요</span></figcaption></figure>
+      <figure class="shot"><img src="img/dash.jpg" alt="러닝 대시보드: 운동시간, 거리 추이 차트" loading="lazy">
+        <figcaption><b>대시보드 자동 생성</b><span>기간·운동종류·세부운동으로 골라 보는 차트</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="cols">
+    <div>
+      <h2>설치 방법</h2>
+      <ol class="steps">
+        <li><div><b>APK 다운로드 누르기</b><span>안드로이드: workout-log.apk 파일이 내려받아져요. (아이폰은 위의 아이폰 설치 방법을 따라 주세요)</span></div></li>
+        <li><div><b>알림창이나 다운로드 폴더에서 파일 누르기</b><span>"출처를 알 수 없는 앱" 안내가 뜨면 설정 → 이 출처 허용을 켜고 뒤로 가기.</span></div></li>
+        <li><div><b>설치 누르기</b><span>Play 프로텍트 경고가 뜨면 세부정보 → 무시하고 설치.</span></div></li>
+        <li><div><b>앱 열고 AI 키 넣기</b><span>OpenRouter 또는 OpenAI API 키를 한 번만 넣으면 끝이에요.</span></div></li>
+      </ol>
+    </div>
+    <div>
+      <h2>자주 묻는 질문</h2>
+      <dl class="faq">
+        <dt>왜 Play 스토어가 아니에요?</dt>
+        <dd>개인이 만든 앱이라 스토어 심사 없이 직접 배포해요. 그래서 설치할 때 경고가 한 번 떠요.</dd>
+        <dt>업데이트는 어떻게 해요?</dt>
+        <dd>이 페이지에서 다시 다운로드해서 설치하면 기존 기록을 그대로 둔 채 새 버전으로 바뀌어요.</dd>
+        <dt>내 기록은 어디에 저장돼요?</dt>
+        <dd>내 폰 안에만 저장돼요. 설정 탭에서 CSV로 백업하고, 폰을 바꾸면 백업 CSV를 불러올 수 있어요.</dd>
+        <dt>아이폰은 왜 App Store가 아니에요?</dt>
+        <dd>아이폰은 홈 화면에 추가하는 웹앱 방식이에요. 아이콘, 전체 화면, 사진 올리기, 기록 저장 모두 앱처럼 동작해요. 홈 화면 앱을 지우면 기록도 지워지니 가끔 백업해 두세요.</dd>
+        <dt>API 키는 어디서 받아요?</dt>
+        <dd><a href="https://openrouter.ai/keys" rel="noopener">openrouter.ai/keys</a> 또는 <a href="https://platform.openai.com/api-keys" rel="noopener">platform.openai.com/api-keys</a>. OpenRouter는 무료 모델로 먼저 시험해 볼 수 있어요.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <footer>Caldron AI (Beta) · 운동 기록은 사용자의 기기에만 저장되고, 대화·사진은 AI 분석에만 쓰여요. · <a href="app/privacy.html">개인정보 처리방침</a> · 문의 <a href="mailto:4084hyun@naver.com">4084hyun@naver.com</a></footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// 이 페이지 주소(아이디.github.io/저장소이름)에서 다운로드 주소를 자동으로 만든다.
+// 다른 곳에 올릴 때는 아래 REPO 에 "아이디/저장소이름" 을 직접 적으면 된다.
+const REPO = '';
+
+function repoFromLocation() {
+  if (REPO) return REPO;
+  const host = location.hostname;
+  if (!host.endsWith('.github.io')) return '';
+  const owner = host.split('.')[0];
+  const first = location.pathname.split('/').filter(Boolean)[0];
+  return `${owner}/${first || host}`;
+}
+
+const repo = repoFromLocation();
+const dl = document.getElementById('dl');
+if (repo) dl.href = `https://github.com/${repo}/releases/latest/download/workout-log.apk`;
+else { dl.removeAttribute('href'); dl.setAttribute('aria-disabled', 'true'); dl.style.opacity = .5;
+  document.getElementById('meta').textContent = 'GitHub Pages 주소에서 열면 다운로드 버튼이 연결돼요.'; }
+
+// 최신 버전 정보 (실패해도 페이지는 그대로)
+if (repo) fetch(`https://api.github.com/repos/${repo}/releases/latest`).then(r => r.ok ? r.json() : null).then(rel => {
+  if (!rel) return;
+  const apk = (rel.assets || []).find(a => a.name === 'workout-log.apk');
+  const date = new Date(rel.published_at).toLocaleDateString('ko-KR');
+  document.getElementById('ver').textContent = `Android · iPhone · Windows · ${rel.tag_name}`;
+  if (!isIOS) document.getElementById('meta').textContent = `${apk ? (apk.size / 1048576).toFixed(1) + 'MB · ' : ''}${date} 업데이트 · 안드로이드 8.0 이상 · 아이폰은 웹앱`;
+}).catch(() => {});
+
+const ua = navigator.userAgent;
+const isAndroid = /Android/i.test(ua);
+const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const iosBtn = document.getElementById('ios-dl'), apkBtn = document.getElementById('dl'), msBtn = document.getElementById('ms-dl');
+const isWindows = /Windows NT/i.test(ua);
+if (isAndroid || isIOS) msBtn.style.display = 'none';          // 폰에서는 Windows 버튼 숨김
+if (isWindows) { msBtn.classList.remove('alt'); apkBtn.classList.add('alt'); msBtn.parentNode.prepend(msBtn); } // Windows PC에서는 맨 앞·강조
+if (isIOS) {
+  document.getElementById('ios-note').hidden = false;
+  apkBtn.style.display = 'none';
+  iosBtn.classList.remove('alt');
+  document.getElementById('meta').textContent = 'iOS 16.4 이상 · Safari에서 열어 주세요';
+  if (/CriOS|FxiOS|EdgiOS|KAKAOTALK|NAVER|Instagram|FBAN|Line\//i.test(ua)) document.getElementById('ios-inapp').hidden = false;
+} else if (!isAndroid) {
+  // PC에서 아이폰 버튼을 누르면 설치 방법을 보여 줌 (설치는 아이폰 Safari에서)
+  iosBtn.addEventListener('click', e => { e.preventDefault(); const n = document.getElementById('ios-note'); n.hidden = false; n.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+}
+// PC에서는 폰으로 찍을 QR 코드를 보여 준다
+if (!isAndroid && !isIOS && window.QRCode) {
+  document.getElementById('qr-box').hidden = false;
+  new QRCode(document.getElementById('qr'), { text: location.href, width: 148, height: 148, colorDark: '#11201e', colorLight: '#ffffff' });
+}
+</script>
+</body>
+</html>
