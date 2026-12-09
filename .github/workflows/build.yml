@@ -1,7 +1,6 @@
-
 name: Build apps
 
-# ZIP upload -> extract -> PR -> merge -> build -> deploy
+# ZIP upload -> extract -> commit to main -> build -> deploy (PR 없이 바로 반영)
 on:
   push:
     branches: [main]
@@ -11,7 +10,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
   pages: write
   id-token: write
 
@@ -21,10 +19,8 @@ concurrency:
 
 jobs:
   prepare:
-    name: Unpack ZIP and auto-merge PR
+    name: Unpack ZIP and commit
     runs-on: ubuntu-latest
-    outputs:
-      pr_number: ${{ steps.pr.outputs.pull-request-number }}
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -47,35 +43,16 @@ jobs:
           done
           rm -rf node_modules build workout-log.apk
 
-      - name: Create PR for extracted source
-        id: pr
-        uses: peter-evans/create-pull-request@v8
-        with:
-          token: ${{ github.token }}
-          base: main
-          branch: auto/unpack-${{ github.run_id }}
-          commit-message: 'chore: update unpacked app source'
-          title: 'Auto update app source (run #${{ github.run_number }})'
-          body: |
-            Automatically generated from the uploaded app ZIP.
-            This PR will be squash-merged before build/deployment.
-          delete-branch: true
-
-      - name: Merge PR automatically
-        if: ${{ steps.pr.outputs.pull-request-number != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ steps.pr.outputs.pull-request-number }}
-        run: gh pr merge "$PR_NUMBER" --squash --delete-branch
-
-      - name: Report source status
-        env:
-          PR_NUMBER: ${{ steps.pr.outputs.pull-request-number }}
+      - name: Commit extracted source to main
         run: |
-          if [ -z "$PR_NUMBER" ]; then
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then
             echo 'No source changes. Building current main.'
           else
-            echo "PR #$PR_NUMBER merged; building latest main."
+            git commit -m 'chore: update unpacked app source'
+            git push origin HEAD:main
           fi
 
   android:
@@ -98,6 +75,13 @@ jobs:
 
       - name: Install
         run: npm install
+
+      - name: Bundle HEIC decoder (갤럭시·아이폰 고효율 사진 읽기)
+        continue-on-error: true
+        run: |
+          npm install --no-save --ignore-scripts heic2any@0.0.4
+          mkdir -p www/vendor
+          cp node_modules/heic2any/dist/heic2any.min.js www/vendor/
 
       - name: Create Android project
         run: |
@@ -153,6 +137,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Bundle HEIC decoder
+        continue-on-error: true
+        run: |
+          npm install --no-save --ignore-scripts heic2any@0.0.4
+          mkdir -p www/vendor
+          cp node_modules/heic2any/dist/heic2any.min.js www/vendor/
 
       - name: Put the web app (iPhone) under site/app
         run: |
