@@ -182,3 +182,84 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 input[type="date"]::-webkit-calendar-picker-indicator { margin: 0; }
 .rec label { min-width: 0; }
 .rec input { box-sizing: border-box; min-height: 44px; }
+
+/* 미션 */
+.mission-card h4 { margin: 6px 0 4px; font-size: 17px; }
+.ms-cand { padding: 4px 0 0; }
+.ms-cand p { margin: 0 0 6px; }
+.ms-level { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 9px; background: var(--accent-soft); color: var(--accent); }
+.ms-level.lv-1 { background: var(--grid); color: var(--muted); }
+.ms-level.lv-2 { background: #fde7c2; color: #9a5b00; }
+.ms-goal { margin: 6px 0 0; }
+.ms-goal b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.ms-left { margin: 8px 0 0; text-align: center; }
+.ms-title { display: flex; align-items: center; gap: 6px; }
+.ms-title .star { width: 22px; height: 22px; flex: none; }
+.ms-bar { height: 10px; background: var(--grid); border-radius: 5px; overflow: hidden; margin: 8px 0 4px; }
+.ms-bar span { display: block; height: 100%; background: var(--accent); border-radius: 5px; transition: width .4s; }
+.mission-card.done .ms-bar span { background: #f2b705; }
+.star { fill: #f8c51c; stroke: #d99a00; stroke-width: 1.2; stroke-linejoin: round; }
+.lock { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.ms-shelf { display: flex; align-items: center; gap: 12px; }
+.ms-shelf > div { display: grid; }
+.medal-empty { width: 40px; height: 40px; border-radius: 50%; border: 2px dashed var(--line); flex: none; }
+.medal { flex: none; }
+
+.ms-path { position: relative; margin: 8px auto 0; }
+.ms-road { position: absolute; inset: 0; }
+.ms-road path { fill: none; stroke-linecap: round; }
+.ms-road .road { stroke: var(--grid); stroke-width: 30; }
+.ms-road .road-done { stroke: var(--accent-soft); stroke-width: 30; }
+.ms-road .road-line { stroke: var(--surface); stroke-width: 2; stroke-dasharray: 6 8; opacity: .9; }
+.ms-month { position: absolute; left: 0; right: 0; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ms-month span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 700; }
+.ms-node { position: absolute; width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--line); background: var(--surface);
+  display: grid; place-items: center; font-size: 18px; color: var(--muted); cursor: pointer; padding: 0; box-shadow: 0 3px 0 var(--line); }
+.ms-node b { font-variant-numeric: tabular-nums; }
+.ms-node.star { border-color: #f2b705; background: #fff6d6; box-shadow: 0 3px 0 #e0a800; }
+.ms-node.star .star { width: 34px; height: 34px; }
+.ms-node.fail { background: var(--bg); }
+.ms-node.rest { border-style: dashed; background: var(--bg); }
+.ms-node.future { opacity: .5; cursor: default; }
+.ms-node.doing { border-color: transparent; color: var(--accent);
+  background: radial-gradient(closest-side, var(--surface) 78%, transparent 80%), conic-gradient(var(--accent) calc(var(--p, 0) * 1%), var(--grid) 0); box-shadow: none; }
+.ms-node.now { outline: 3px solid var(--accent); outline-offset: 4px; }
+.ms-node.now.star { outline-color: #f2b705; }
+.ms-cap { position: absolute; width: 100px; text-align: center; font-size: 12px; color: var(--muted); }
+.ms-cap.now { color: var(--accent); font-weight: 700; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ms-node.star { background: #3d3208; }
+  :root:not([data-theme="light"]) .ms-level.lv-2 { background: #4a3305; color: #fbd38d; }
+}
+/* 미션 카드: 길 위에 고정, 길을 누르면 숨김/보임 */
+.ms-top { position: sticky; top: -12px; z-index: 2; margin: -12px -16px 0; padding: 12px 16px 2px; background: var(--bg);
+  transition: transform .25s ease, opacity .25s ease; }
+.ms-top.off { transform: translateY(-110%); opacity: 0; pointer-events: none; height: 0; padding: 0 16px; overflow: hidden; }
+#view-mission { cursor: pointer; }
+/* 길 대비: 밝은 배경에서도 잘 보이게 테두리 + 진한 색 */
+.ms-road .road-edge { stroke: #c3c9d2; stroke-width: 36; }
+.ms-road .road { stroke: #dde2e8; stroke-width: 30; }
+.ms-road .road-done-edge { stroke: #4fbfad; stroke-width: 36; }
+.ms-road .road-done { stroke: #9fe3d7; stroke-width: 30; }
+.ms-road .road-line { stroke: #ffffff; stroke-width: 2.5; opacity: 1; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ms-road .road-edge { stroke: #3a414b; }
+  :root:not([data-theme="light"]) .ms-road .road { stroke: #2a3038; }
+  :root:not([data-theme="light"]) .ms-road .road-done-edge { stroke: #1f8f80; }
+  :root:not([data-theme="light"]) .ms-road .road-done { stroke: #14524b; }
+  :root:not([data-theme="light"]) .ms-road .road-line { stroke: #8a949f; opacity: .7; }
+}
+/* 내 뱃지 버튼 (오른쪽 아래, 메달 모양) */
+.ms-fab { position: fixed; right: 16px; bottom: calc(72px + var(--safe-b)); z-index: 3; width: 56px; height: 56px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; padding: 0; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .18); transition: transform .2s ease, opacity .2s ease; }
+.ms-fab.off { transform: scale(.6); opacity: 0; pointer-events: none; }
+.bd-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.bd-sum > div { display: grid; justify-items: center; gap: 2px; background: var(--bg); border-radius: 12px; padding: 10px 4px; }
+.bd-sum b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.bd-list { display: grid; }
+.bd-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.bd-row:first-child { border-top: 0; }
+.bd-row > div { display: grid; }
+.medal-empty.sm { width: 36px; height: 36px; }
+.bd-now { font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }

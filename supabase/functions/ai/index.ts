@@ -5,6 +5,7 @@
 // 선택: GEMINI_MODEL (기본 gemini-3.8-flash,gemini-3.5-flash-lite). 쉼표로 여러 개 적으면 앞에서부터 시도 (예: 모델A,모델B)
 // 선택: GEMINI_REASONING (기본 low). 답하기 전 '생각' 정도: none(가장 빠름) / low / medium / high / default(모델 기본값, 안 보냄)
 // 선택: DAILY_LIMIT (기본 10)
+// body.mode === 'mission' 이면 주간 미션 추천 (하루 횟수 1회 차감)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const DAILY_LIMIT = Number(Deno.env.get('DAILY_LIMIT') ?? '10');
@@ -81,10 +82,41 @@ ${recent || '(아직 없음)'}
 }`;
 }
 
+// 주간 미션 추천 지시문 (www/js/ai.js 의 missionPrompt 와 같은 내용)
+function missionPrompt({ today, week_start, types, stats, past }: { today: string; week_start: string; types: string[]; stats: string; past: string }) {
+  return `너는 운동 기록 앱의 코치다. 사용자의 최근 주별 운동 통계를 보고 이번 주(월~일) 미션 후보 3개를 JSON으로만 답한다.
+오늘 날짜: ${today} (이번 주 시작 월요일: ${week_start})
+[운동종류(exercise_type)] ${types.length ? types.join(', ') : '(아직 없음)'}
+[주별 통계 (최근순, 이번 주는 오늘까지)]
+${stats || '(기록 없음)'}
+[지난 미션 결과 (최근순)]
+${past || '(없음)'}
+
+규칙
+- 미션은 이번 주 기록으로 자동 판정된다. metric 은 다음 중 하나만 쓴다:
+  days = 운동한 날 수 (하루에 여러 기록이어도 1일), minutes = 운동 시간 합계(분), distance_km = 거리 합계(km, 거리가 기록되는 운동만)
+- 특정 운동종류만 셀 때는 exercise_type 에 위 [운동종류] 이름을 그대로 쓰고, 모든 운동이면 null.
+- 후보 순서와 level: 1) "추천" 최근 4주 평균보다 조금 높게, 2) "가볍게" 지금 수준으로 무리 없이, 3) "도전" 확실히 더 높게. 세 후보는 metric 이나 종목이 서로 달라도 된다.
+- 이번 주에 이미 한 기록도 목표에 포함된다. 오늘이 주 후반이면 남은 날에 할 수 있는 목표로 정한다.
+- 기록이 거의 없으면 주 2일처럼 쉬운 목표부터. 지난 미션을 연속 실패했으면 낮추고, 연속 성공했으면 조금 올린다.
+- title 은 20자 이내 (예: "이번 주 3일 운동하기", "러닝 10km 채우기"). reason 은 왜 이 목표인지 통계 숫자를 들어 1문장, 존댓말 "~요" 체. 통계에 없는 숫자는 지어내지 않는다.
+
+출력 형식 (JSON만):
+{"missions":[{"level":"추천","title":"","reason":"","metric":"days","target":3,"exercise_type":null},{"level":"가볍게",...},{"level":"도전",...}]}`;
+}
+
 // 앱이 보낸 값 검사·정리 (길이 제한으로 남용 차단)
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v : '').slice(0, max);
 const strList = (v: unknown, n: number, max: number) => (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').slice(0, n).map(x => x.slice(0, max));
 function buildMessages(body: any) {
+  if (body.mode === 'mission') {
+    const today = /^\d{4}-\d{2}-\d{2}$/.test(body.today) ? body.today : new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+    const week_start = /^\d{4}-\d{2}-\d{2}$/.test(body.week_start) ? body.week_start : today;
+    return [
+      { role: 'system', content: missionPrompt({ today, week_start, types: strList(body.types, 100, 40), stats: str(body.stats, 4000), past: str(body.past, 2000) }) },
+      { role: 'user', content: '이번 주 미션 후보 3개를 추천해줘' },
+    ];
+  }
   const text = str(body.text, 2000).trim();
   const images = (Array.isArray(body.images) ? body.images : [])
     .filter((u: unknown) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u as string));

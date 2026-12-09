@@ -263,3 +263,63 @@ function parseContent(content = '{}') {
   out.records = Array.isArray(out.records) ? out.records : [];
   return out;
 }
+
+/* ---------- 주간 미션 추천 ---------- */
+// 서버(ai/index.ts)의 missionPrompt 와 같은 내용 (내 API 키 모드에서 사용)
+export function missionPrompt({ today, week_start, types, stats, past }) {
+  return `너는 운동 기록 앱의 코치다. 사용자의 최근 주별 운동 통계를 보고 이번 주(월~일) 미션 후보 3개를 JSON으로만 답한다.
+오늘 날짜: ${today} (이번 주 시작 월요일: ${week_start})
+[운동종류(exercise_type)] ${types.length ? types.join(', ') : '(아직 없음)'}
+[주별 통계 (최근순, 이번 주는 오늘까지)]
+${stats || '(기록 없음)'}
+[지난 미션 결과 (최근순)]
+${past || '(없음)'}
+
+규칙
+- 미션은 이번 주 기록으로 자동 판정된다. metric 은 다음 중 하나만 쓴다:
+  days = 운동한 날 수 (하루에 여러 기록이어도 1일), minutes = 운동 시간 합계(분), distance_km = 거리 합계(km, 거리가 기록되는 운동만)
+- 특정 운동종류만 셀 때는 exercise_type 에 위 [운동종류] 이름을 그대로 쓰고, 모든 운동이면 null.
+- 후보 순서와 level: 1) "추천" 최근 4주 평균보다 조금 높게, 2) "가볍게" 지금 수준으로 무리 없이, 3) "도전" 확실히 더 높게. 세 후보는 metric 이나 종목이 서로 달라도 된다.
+- 이번 주에 이미 한 기록도 목표에 포함된다. 오늘이 주 후반이면 남은 날에 할 수 있는 목표로 정한다.
+- 기록이 거의 없으면 주 2일처럼 쉬운 목표부터. 지난 미션을 연속 실패했으면 낮추고, 연속 성공했으면 조금 올린다.
+- title 은 20자 이내 (예: "이번 주 3일 운동하기", "러닝 10km 채우기"). reason 은 왜 이 목표인지 통계 숫자를 들어 1문장, 존댓말 "~요" 체. 통계에 없는 숫자는 지어내지 않는다.
+
+출력 형식 (JSON만):
+{"missions":[{"level":"추천","title":"","reason":"","metric":"days","target":3,"exercise_type":null},{"level":"가볍게",...},{"level":"도전",...}]}`;
+}
+
+export async function recommendMission({ provider = 'server', apiKey, model, today, week_start, types, stats, past }) {
+  if (provider === 'server') {
+    const data = await serverChat({ mode: 'mission', today, week_start, types, stats, past });
+    const out = parseJson(data.choices?.[0]?.message?.content);
+    out.remaining = data.remaining;
+    return out;
+  }
+  if (!model) throw new Error('설정 탭에서 모델을 먼저 골라 주세요.');
+  const messages = [
+    { role: 'system', content: missionPrompt({ today, week_start, types, stats, past }) },
+    { role: 'user', content: '이번 주 미션 후보 3개를 추천해줘' },
+  ];
+  const call = jsonMode => fetch(`${PROVIDERS[provider].base}/chat/completions`, {
+    method: 'POST', headers: headers(provider, apiKey),
+    body: JSON.stringify({ model, messages, ...(jsonMode ? { response_format: { type: 'json_object' } } : {}) }),
+  });
+  let res = await call(true);
+  if (res.status === 400) res = await call(false);
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try { const j = await res.json(); msg = j.error?.message || msg; } catch {}
+    throw new Error(msg);
+  }
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message || '모델 오류');
+  return parseJson(data.choices?.[0]?.message?.content);
+}
+
+function parseJson(content = '{}') {
+  try { return JSON.parse(content || '{}'); }
+  catch {
+    const m = String(content).match(/\{[\s\S]*\}/);
+    try { return JSON.parse(m ? m[0] : ''); } catch { throw new Error('응답을 해석하지 못했어요. 다시 눌러 주세요.'); }
+  }
+}

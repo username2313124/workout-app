@@ -3,7 +3,7 @@
 const VERSION = 'v1';
 const CACHE = 'workoutlog-' + VERSION;
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/ai.js', 'js/db.js', 'js/dashboard.js',
-  'js/metrics.js', 'js/charts.js', 'js/server.js', 'js/account.js', 'js/config.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'js/metrics.js', 'js/charts.js', 'js/server.js', 'js/account.js', 'js/mission.js', 'js/config.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

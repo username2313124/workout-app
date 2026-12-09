@@ -1,6 +1,7 @@
 import { db, isNative, toDetail } from './db.js';
-import { validateKey, parseWorkout, PROVIDERS, listVisionModels, pickDefaultModel, usableModelId } from './ai.js';
+import { validateKey, parseWorkout, recommendMission, PROVIDERS, listVisionModels, pickDefaultModel, usableModelId } from './ai.js';
 import { renderDashboard } from './dashboard.js';
+import { renderMissions, cleanMissions } from './mission.js';
 import { QuotaError, remainingToday } from './server.js';
 import { account, signUp, logIn, logOut, getConsent, consentOk, agree, withdraw, syncNow, syncEnabled, watchChanges, isBound, bind } from './account.js';
 
@@ -234,11 +235,25 @@ async function send(text) {
 /* ---------------- 화면 전환 ---------------- */
 async function refreshDash() { renderDashboard($('#view-dash'), await db.all(), today(), editRecord); }
 
+async function refreshMission() {
+  const all = await db.all();
+  const types = [...new Set(all.map(r => r.exercise_type))];
+  renderMissions($('#view-mission'), {
+    all, today: today(), openModal, closeModal,
+    recommend: async info => {
+      const out = await recommendMission({ provider: state.provider, apiKey: state.apiKey, model: state.model, today: today(), types, ...info });
+      if (typeof out.remaining === 'number') { state.remaining = out.remaining; drawQuota(); }
+      return cleanMissions(out.missions, types);
+    },
+  });
+}
+
 function show(view) {
   document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== `view-${view}`);
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === view));
-  $('#title').textContent = { chat: 'Caldron AI', dash: '대시보드', settings: '설정' }[view];
+  $('#title').textContent = { chat: 'Caldron AI', dash: '대시보드', mission: '미션', settings: '설정' }[view];
   if (view === 'dash') refreshDash();
+  if (view === 'mission') refreshMission();
   if (view === 'settings') drawSettings();
 }
 
@@ -383,6 +398,7 @@ async function afterLogin() {
 function refreshAfterSync(r) {
   if (!r || r.skipped) return;
   if (!$('#view-dash').hidden) refreshDash();
+  if (!$('#view-mission').hidden) refreshMission();
   if (r.pulled && !$('#view-settings').hidden) { const p = $('#data-count'); if (p) db.all().then(a => { p.textContent = p.textContent.replace(/\d+건/, a.length + '건'); }); }
 }
 
